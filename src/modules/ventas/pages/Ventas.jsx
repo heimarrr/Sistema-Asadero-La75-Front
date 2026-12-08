@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import api from '../../../api/api'
 import toast from 'react-hot-toast'
 import { ShoppingBag, Eye, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -75,7 +74,7 @@ function Ventas() {
 
   const confirmarEliminar = async () => {
     try {
-      const data = await deleteVenta(ventaEliminar.id_venta)
+      await deleteVenta(ventaEliminar.id_venta)
 
       toast.success('Venta anulada')
 

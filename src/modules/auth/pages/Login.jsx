@@ -2,9 +2,51 @@ import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import { loginRequest } from '@/modules/auth/services/authService'
+import { useAuth } from '@/context/AuthContext'
 import toast from 'react-hot-toast'
 import LoginForm from '@/modules/auth/components/LoginForm'
 import '@/modules/auth/styles/login.css'
+
+const getLoginErrorMessage = (error) => {
+  if (!error?.response) {
+    return 'No se pudo conectar con el servidor'
+  }
+
+  const { status, data } = error.response
+  const serverMessage =
+    typeof data?.message === 'string' && data.message ? data.message : null
+
+  if (status === 401) {
+    return serverMessage || 'Credenciales incorrectas'
+  }
+
+  if (status === 422) {
+    const validationErrors = data?.errors
+
+    if (validationErrors && typeof validationErrors === 'object') {
+      const passwordError = validationErrors.password
+      const passwordMessage = Array.isArray(passwordError)
+        ? passwordError[0]
+        : passwordError
+
+      if (typeof passwordMessage === 'string' && passwordMessage) {
+        return passwordMessage
+      }
+
+      const firstError = Object.values(validationErrors)
+        .flatMap((value) => (Array.isArray(value) ? value : [value]))
+        .find((value) => typeof value === 'string' && value)
+
+      if (firstError) {
+        return firstError
+      }
+    }
+
+    return serverMessage || 'Revisa los datos ingresados'
+  }
+
+  return serverMessage || 'Ocurrió un error al iniciar sesión'
+}
 
 function Login() {
   const {
@@ -14,6 +56,7 @@ function Login() {
   } = useForm()
 
   const navigate = useNavigate()
+  const { login } = useAuth()
 
   const [loading, setLoading] = useState(false)
   const [showPass, setShowPass] = useState(false)
@@ -24,15 +67,13 @@ function Login() {
     try {
       const res = await loginRequest(data)
 
-      localStorage.setItem('token', res.access_token)
-
-      localStorage.setItem('user', JSON.stringify(res.user))
+      login(res.access_token, res.user)
 
       toast.success('Bienvenido 🔥')
 
       navigate('/home')
-    } catch {
-      toast.error('Credenciales incorrectas')
+    } catch (error) {
+      toast.error(getLoginErrorMessage(error))
     } finally {
       setLoading(false)
     }

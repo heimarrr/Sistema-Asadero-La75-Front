@@ -5,7 +5,17 @@ function UsuarioForm({ form, roles, handleChange, handleSubmit, onClose, editand
         <input name="nombre" placeholder="Nombre" value={form.nombre} onChange={handleChange} className="pg-input" required />
         <input name="usuario" placeholder="Usuario" value={form.usuario} onChange={handleChange} className="pg-input" />
         <input name="correo" placeholder="Correo" value={form.correo} onChange={handleChange} className="pg-input" />
-        <input name="contrasena" placeholder="Contraseña" value={form.contrasena} onChange={handleChange} className="pg-input" />
+        <input
+          name="contrasena"
+          type="password"
+          placeholder="Contraseña"
+          value={form.contrasena}
+          onChange={handleChange}
+          className="pg-input"
+          autoComplete="new-password"
+          minLength={8}
+          required={!editando}
+        />
         <select name="id_rol" value={form.id_rol} onChange={handleChange} className="pg-select">
           {roles.map((rol) => (
             <option key={rol.id_rol} value={rol.id_rol}>
@@ -22,9 +32,9 @@ function UsuarioForm({ form, roles, handleChange, handleSubmit, onClose, editand
 
       <div className="pg-modal-footer">
         <button
-          type="button" // <--- Importante para que no haga submit
+          type="button"
           className="pg-btn-cancel"
-          onClick={onClose} // <--- USA LA PROP QUE RECIBES
+          onClick={onClose}
         >
           Cancelar
         </button>

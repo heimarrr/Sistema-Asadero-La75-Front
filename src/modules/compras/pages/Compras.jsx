@@ -47,7 +47,7 @@ function Compras() {
     try {
       const data = await getCompras()
       setCompras(data || [])
-    } catch (error) {
+    } catch {
       toast.error('Error al cargar compras')
     }
   }
@@ -79,7 +79,7 @@ function Compras() {
 
   const confirmarEliminar = async () => {
     try {
-      const data = await deleteCompra(compraEliminar.id_compra)
+      await deleteCompra(compraEliminar.id_compra)
 
       toast.success('Compra anulada')
 
@@ -89,7 +89,7 @@ function Compras() {
     } catch (error) {
       console.error(error)
 
-      toast.error(data?.message || 'Error al anular compra')
+      toast.error(error.response?.data?.message || 'Error al anular compra')
     }
   }
 

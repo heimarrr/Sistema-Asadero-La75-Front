@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useAuth } from '@/context/AuthContext'
 import toast from 'react-hot-toast'
 import Table from '@/components/ui/Table'
 import Modal from '@/components/ui/Modal'
@@ -34,6 +35,11 @@ import {
 const ProductosSearchKeys = ['nombre', 'descripcion', 'unidad_medida', 'tipo']
 
 function Productos() {
+
+  const { user } = useAuth()
+  const rol = user?.rol != null ? Number(user.rol) : null
+  // C6: la escritura de productos es de admin (1) y compras (3); el cajero (2) solo lee.
+  const puedeEscribir = rol === 1 || rol === 3
 
   const [productos, setProductos] = useState([])
 
@@ -106,9 +112,17 @@ function Productos() {
   useEffect(() => {
 
     LoadProductos()
-    LoadCategorias()
 
   }, [])
+
+  useEffect(() => {
+
+    // C6: el cajero no tiene acceso a /categorias (403), solo se cargan para escritura.
+    if (puedeEscribir) {
+      LoadCategorias()
+    }
+
+  }, [puedeEscribir])
 
 
   const handleChange = (e) => {
@@ -326,7 +340,8 @@ function Productos() {
       ),
     },
 
-    {
+    // C6: el cajero no ve acciones de mutación (recibiría 403 del backend).
+    ...(puedeEscribir ? [{
       header: 'Acciones',
 
       render: (p) => (
@@ -366,7 +381,7 @@ function Productos() {
 
         </div>
       ),
-    },
+    }] : []),
   ]
 
   return (
@@ -389,14 +404,16 @@ function Productos() {
 
         </div>
 
-        <button
-          type="button"
-          className="pg-btn-new"
-          onClick={openCreate}
-        >
-          <Plus size={16} />
-          Nuevo
-        </button>
+        {puedeEscribir && (
+          <button
+            type="button"
+            className="pg-btn-new"
+            onClick={openCreate}
+          >
+            <Plus size={16} />
+            Nuevo
+          </button>
+        )}
 
       </div>
 

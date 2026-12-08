@@ -1,8 +1,9 @@
 import { useState, useRef, useEffect } from "react";
 import { ChevronDown, LogOut, Download } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
 import "./Navbar.css";
 
-// Mismo criterio que en el Sidebar: el rol se guarda como número en localStorage
+// El rol se guarda como número en localStorage y en la respuesta de /me
 const ROLES = {
   1: "Administrador",
   2: "Cajero",
@@ -13,18 +14,9 @@ export const Navbar = ({ logout }) => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const menuRef = useRef(null);
   const triggerRef = useRef(null);
+  const { user } = useAuth();
 
-  // Igual que en el Sidebar: obtenemos el usuario de forma segura
-  const getUserData = () => {
-    try {
-      return JSON.parse(localStorage.getItem("user")) || null;
-    } catch {
-      return null;
-    }
-  };
-
-  const user = getUserData();
-  const role = user?.rol ? Number(user.rol) : null;
+  const role = user?.rol != null ? Number(user.rol) : null;
   const roleName = ROLES[role] || "Sin rol";
 
   const nombre = user?.nombre || "Usuario Anónimo";
@@ -166,4 +158,3 @@ export const Navbar = ({ logout }) => {
     </header>
   );
 };
-

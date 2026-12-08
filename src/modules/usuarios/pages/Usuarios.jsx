@@ -180,7 +180,13 @@ function Usuarios() {
 
       loadUsuarios()
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Error en operación')
+      const data = error.response?.data
+      // C7: en 422 Laravel devuelve el detalle en `errors` (p. ej. "mínimo 8 caracteres").
+      const mensajeValidacion = data?.errors
+        ? Object.values(data.errors).flat()[0]
+        : null
+
+      toast.error(mensajeValidacion || data?.message || 'Error en operación')
     }
   }
 

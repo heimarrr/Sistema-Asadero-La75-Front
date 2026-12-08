@@ -10,6 +10,7 @@ import {
   ShoppingCart,
   LogOut,
 } from 'lucide-react'
+import { useAuth } from '@/context/AuthContext'
 import './Sidebar.css'
 
 const mainNav = [
@@ -23,28 +24,13 @@ const mainNav = [
   { to: '/compras', icon: ShoppingCart, label: 'Compras', roles: [1, 3] },
 ]
 
-
 export const Sidebar = ({ logout }) => {
   const { pathname } = useLocation()
+  const { user } = useAuth()
 
-  // 1. Obtenemos el usuario de forma segura con un bloque try/catch por si el localStorage está vacío
-  const getUserData = () => {
-    try {
-      return JSON.parse(localStorage.getItem('user')) || null
-    } catch (error) {
-      return null
-    }
-  }
+  const role = user?.rol != null ? Number(user.rol) : null
 
-  const user = getUserData()
-  
-  // 2. Forzamos a que el rol sea un Número
-  const role = user?.rol ? Number(user.rol) : null
-
-  // 3. Filtrado de rutas por rol
-  const filteredMainNav = mainNav.filter(item =>
-    item.roles.includes(role)
-  )
+  const filteredMainNav = mainNav.filter((item) => item.roles.includes(role))
 
   return (
     <aside className="sb">
@@ -72,18 +58,15 @@ export const Sidebar = ({ logout }) => {
         ))}
       </nav>
 
-
       <div className="sb-foot">
         <div className="sb-user">
           <div className="sb-avatar">
-            {/* El seed cambia según el nombre del usuario para generar un avatar único */}
             <img
               src={`https://api.dicebear.com/8.x/notionists/svg?seed=${user?.nombre || 'invitado'}`}
               alt="Avatar"
             />
           </div>
           <div>
-            {/* Si no encuentra las propiedades, muestra textos de respaldo para que no rompa la app */}
             <p className="sb-uname">{user?.nombre || 'Usuario Anónimo'}</p>
             <p className="sb-uemail">{user?.correo || 'sin-correo@correo.com'}</p>
           </div>
