@@ -1,25 +1,11 @@
 import { useEffect, useState } from 'react'
-import { useAuth } from '@/context/AuthContext'
 import toast from 'react-hot-toast'
-import Table from '@/components/ui/Table'
-import Modal from '@/components/ui/Modal'
+import { useAuth } from '@/context/AuthContext'
+import { Pencil, Trash2, ToggleLeft, ToggleRight, Truck } from 'lucide-react'
+import CrudPage from '@/components/ui/CrudPage'
 import ProductoForm from '../components/ProductoForm'
-import usePagination from '@/hooks/usePagination.jsx'
-import '@/styles/global.css'
-import '@/styles/components/table.css'
-import '@/styles/components/modal.css'
-import useSearch from '@/hooks/useSearch' // 👈 NUEVO
-
-
-import {
-  Plus,
-  Pencil,
-  Trash2,
-  ToggleLeft,
-  ToggleRight,
-  Truck,
-} from 'lucide-react'
-
+import useCrudResource from '@/hooks/useCrudResource'
+import { getCategorias } from '@/modules/categorias/services/categoriasService'
 import {
   getProductos,
   createProducto,
@@ -28,26 +14,66 @@ import {
   toggleProductoEstado,
 } from '../services/productosService'
 
-import {
-  getCategorias,
-} from '@/modules/categorias/services/categoriasService'
+const service = {
+  getAll: getProductos,
+  create: createProducto,
+  update: updateProducto,
+  remove: deleteProducto,
+  toggle: toggleProductoEstado,
+}
 
-const ProductosSearchKeys = ['nombre', 'descripcion', 'unidad_medida', 'tipo']
+const SEARCH_KEYS = ['nombre', 'descripcion', 'unidad_medida', 'tipo']
+
+const toForm = (p) => ({
+  nombre: p.nombre,
+  descripcion: p.descripcion || '',
+  stock_actual: p.stock_actual,
+  unidad_medida: p.unidad_medida,
+  precio_compra: p.precio_compra || '',
+  precio_venta: p.precio_venta || '',
+  tipo: p.tipo,
+  status: p.status,
+  id_categoria: p.id_categoria,
+})
+
+const parseValue = (name, value) => {
+  if (name === 'status') return value === '1'
+  if (name === 'id_categoria') return parseInt(value)
+  return value
+}
+
+const messages = {
+  loadError: 'Error al cargar productos',
+  createOk: 'Producto creado',
+  updateOk: 'Producto actualizado',
+  deleteOk: 'Producto eliminado',
+  deleteError: 'Error al eliminar',
+  toggleOk: 'Estado actualizado',
+  toggleError: 'Error al cambiar estado',
+  saveError: 'Error al guardar',
+}
 
 function Productos() {
-
   const { user } = useAuth()
   const rol = user?.rol != null ? Number(user.rol) : null
-  // C6: la escritura de productos es de admin (1) y compras (3); el cajero (2) solo lee.
+  // El cajero (2) solo lee: no ve acciones de escritura ni carga categorías.
   const puedeEscribir = rol === 1 || rol === 3
-
-  const [productos, setProductos] = useState([])
 
   const [categorias, setCategorias] = useState([])
 
-  const [modalOpen, setModalOpen] = useState(false)
+  useEffect(() => {
+    const loadCategorias = async () => {
+      try {
+        setCategorias(await getCategorias())
+      } catch {
+        toast.error('Error al cargar categorías')
+      }
+    }
 
-  const [form, setForm] = useState({
+    if (puedeEscribir) loadCategorias()
+  }, [puedeEscribir])
+
+  const emptyForm = () => ({
     nombre: '',
     descripcion: '',
     stock_actual: 0,
@@ -56,410 +82,120 @@ function Productos() {
     precio_venta: '',
     tipo: 'insumo',
     status: true,
-    id_categoria: '',
+    id_categoria: categorias.length > 0 ? categorias[0].id_categoria : '',
   })
 
-  const [editando, setEditando] = useState(false)
-  const [idActual, setIdActual] = useState(null)
-  const {
-      search,
-      setSearch,
-      filteredData: productosFiltrados,
-    } = useSearch(productos, ProductosSearchKeys)
-  
-
-  // 👇 2. USAR EL HOOK sobre el array completo de productos
-  const {
-    paginatedData: productosPaginados,
-    page,
-    lastPage,
-    onPageChange,
-  } = usePagination(productosFiltrados, 10) // 10 productos por página, ajusta si quieres
-
- const handleSearchChange = (value) => {
-    setSearch(value)
-    onPageChange(1)
-  }
-
-  const LoadProductos = async () => {
-
-    try {
-
-      const data = await getProductos()
-
-      setProductos(data)
-
-    } catch {
-
-      toast.error('Error al cargar productos')
-    }
-  }
-
-  const LoadCategorias = async () => {
-
-    try {
-
-      const data = await getCategorias()
-
-      setCategorias(data)
-
-    } catch {
-
-      toast.error('Error al cargar categorías')
-    }
-  }
-
-  useEffect(() => {
-
-    LoadProductos()
-
-  }, [])
-
-  useEffect(() => {
-
-    // C6: el cajero no tiene acceso a /categorias (403), solo se cargan para escritura.
-    if (puedeEscribir) {
-      LoadCategorias()
-    }
-
-  }, [puedeEscribir])
-
-
-  const handleChange = (e) => {
-
-    const { name, value } = e.target
-
-    let newValue = value
-
-    if (name === 'status') {
-      newValue = value === '1'
-    }
-
-    if (name === 'id_categoria') {
-      newValue = parseInt(value)
-    }
-
-    setForm({
-      ...form,
-      [name]: newValue,
-    })
-  }
-
-
-  const openCreate = () => {
-
-    setForm({
-      nombre: '',
-      descripcion: '',
-      stock_actual: 0,
-      unidad_medida: '',
-      precio_compra: '',
-      precio_venta: '',
-      tipo: 'insumo',
-      status: true,
-
-      id_categoria:
-        categorias.length > 0
-          ? categorias[0].id_categoria
-          : '',
-    })
-
-    setEditando(false)
-
-    setIdActual(null)
-
-    setModalOpen(true)
-  }
-
-  // =========================
-  // MODAL EDIT
-  // =========================
-
-  const openEdit = (p) => {
-
-    setForm({
-      nombre: p.nombre,
-      descripcion: p.descripcion || '',
-      stock_actual: p.stock_actual,
-      unidad_medida: p.unidad_medida,
-      precio_compra: p.precio_compra || '',
-      precio_venta: p.precio_venta || '',
-      tipo: p.tipo,
-      status: p.status,
-      id_categoria: p.id_categoria,
-    })
-
-    setIdActual(p.id_producto)
-
-    setEditando(true)
-
-    setModalOpen(true)
-  }
-
-  // =========================
-  // GUARDAR
-  // =========================
-
-  const handleSubmit = async (e) => {
-
-    e.preventDefault()
-
-    try {
-
-      if (editando) {
-
-        await updateProducto(idActual, form)
-
-        toast.success('Producto actualizado')
-
-      } else {
-
-        await createProducto(form)
-        toast.success('Producto creado')
-      }
-
-      setModalOpen(false)
-
-      LoadProductos()
-
-    } catch (error) {
-
-      toast.error(
-        error.response?.data?.message ||
-        'Error al guardar'
-      )
-    }
-  }
-
-  // =========================
-  // ELIMINAR
-  // =========================
-
-  const handleDelete = async (id) => {
-
-    if (!confirm('¿Eliminar producto?')) return
-
-    try {
-
-      await deleteProducto(id)
-      toast.success('Producto eliminado')
-
-      LoadProductos()
-
-    } catch {
-
-      toast.error('Error al eliminar')
-    }
-  }
-
-  // =========================
-  // TOGGLE ESTADO
-  // =========================
-
-  const toggleEstado = async (id) => {
-
-    try {
-
-      await toggleProductoEstado(id)
-      toast.success('Estado actualizado')
-      LoadProductos()
-    } catch {
-
-      toast.error('Error al cambiar estado')
-    }
-  }
+  const crud = useCrudResource({
+    service,
+    searchKeys: SEARCH_KEYS,
+    emptyForm,
+    toForm,
+    parseValue,
+    canWrite: puedeEscribir,
+    messages,
+  })
 
   const columns = [
-
     {
       header: 'Producto',
-
       render: (p) => (
         <div className="pg-role">
           <div className="pg-icon">
-            <Truck size={16} />
+            <Truck size={16} aria-hidden="true" />
           </div>
           {p.nombre}
         </div>
       ),
     },
-
-    {
-      header: 'Descripción',
-      accessor: 'descripcion',
-    },
-
-    {
-      header: 'Stock',
-      accessor: 'stock_actual',
-    },
-
-    {
-      header: 'Tipo',
-      accessor: 'tipo',
-    },
-
-    {
-      header: 'Unidad',
-      accessor: 'unidad_medida',
-    },
-
-    {
-      header: 'Compra',
-      accessor: 'precio_compra',
-    },
-
-    {
-      header: 'Venta',
-      accessor: 'precio_venta',
-    },
-
-    {
-      header: 'Categoría',
-
-      render: (p) =>
-        p.categoria?.nombre || '-',
-    },
-
+    { header: 'Descripción', accessor: 'descripcion' },
+    { header: 'Stock', accessor: 'stock_actual' },
+    { header: 'Tipo', accessor: 'tipo' },
+    { header: 'Unidad', accessor: 'unidad_medida' },
+    { header: 'Compra', accessor: 'precio_compra' },
+    { header: 'Venta', accessor: 'precio_venta' },
+    { header: 'Categoría', render: (p) => p.categoria?.nombre || '-' },
     {
       header: 'Estado',
-
       render: (p) => (
-
-        <span
-          className={`pg-badge ${
-            p.status
-              ? 'active'
-              : 'inactive'
-          }`}
-        >
-          {p.status
-            ? 'Activo'
-            : 'Inactivo'}
+        <span className={`pg-badge ${p.status ? 'active' : 'inactive'}`}>
+          {p.status ? 'Activo' : 'Inactivo'}
         </span>
       ),
     },
-
-    // C6: el cajero no ve acciones de mutación (recibiría 403 del backend).
-    ...(puedeEscribir ? [{
-      header: 'Acciones',
-
-      render: (p) => (
-
-        <div className="pg-actions">
-
-          <button
-          type="button"
-            className="pg-btn edit"
-            onClick={() => openEdit(p)}
-          >
-            <Pencil size={14} />
-          </button>
-
-          <button
-            type="button"
-            className="pg-btn toggle"
-            onClick={() =>
-              toggleEstado(p.id_producto)
-            }
-          >
-            {p.status
-              ? <ToggleRight size={14} />
-              : <ToggleLeft size={14} />
-            }
-          </button>
-
-          <button
-            type="button"
-            className="pg-btn del"
-            onClick={() =>
-              handleDelete(p.id_producto)
-            }
-          >
-            <Trash2 size={14} />
-          </button>
-
-        </div>
-      ),
-    }] : []),
+    ...(puedeEscribir
+      ? [
+          {
+            header: 'Acciones',
+            render: (p) => (
+              <div className="pg-actions">
+                <button
+                  type="button"
+                  className="pg-btn edit"
+                  onClick={() => crud.openEdit(p)}
+                  aria-label={'Editar ' + p.nombre}
+                  title="Editar"
+                >
+                  <Pencil size={14} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="pg-btn toggle"
+                  onClick={() => crud.toggleEstado(p)}
+                  aria-label={(p.status ? 'Desactivar ' : 'Activar ') + p.nombre}
+                  title="Cambiar estado"
+                >
+                  {p.status ? <ToggleRight size={14} /> : <ToggleLeft size={14} />}
+                </button>
+                <button
+                  type="button"
+                  className="pg-btn del"
+                  onClick={() => crud.setDeleteTarget(p)}
+                  aria-label={'Eliminar ' + p.nombre}
+                  title="Eliminar"
+                >
+                  <Trash2 size={14} aria-hidden="true" />
+                </button>
+              </div>
+            ),
+          },
+        ]
+      : []),
   ]
 
   return (
-
-    <div className="pg">
-
-      {/* HEADER */}
-
-      <div className="pg-header">
-
-        <div>
-
-          <h1 className="pg-title">
-            Productos
-          </h1>
-
-          <p className="pg-sub">
-            {productos.length} productos
-          </p>
-
-        </div>
-
-        {puedeEscribir && (
-          <button
-            type="button"
-            className="pg-btn-new"
-            onClick={openCreate}
-          >
-            <Plus size={16} />
-            Nuevo
-          </button>
-        )}
-
-      </div>
-
-      {/* TABLA */}
-
-      <Table
-        columns={columns}
-        data={productosPaginados}   // 👈 3. usar la página actual, no "productos" completo
-        rowKey="id_producto"
-        page={page}                 // 👈 4. props de paginación
-        lastPage={lastPage}
-        onPageChange={onPageChange}
-        searchable
-        searchPlaceholder="Buscar..."
-        searchValue={search}
-        onSearchChange={handleSearchChange}
-      />
-
-      {/* MODAL */}
-
-      <Modal
-        open={modalOpen}
-        onClose={() =>
-          setModalOpen(false)
-        }
-        title={
-          editando
-            ? 'Editar Producto'
-            : 'Nuevo Producto'
-        }
-      >
-
-        <ProductoForm
-          form={form}
-          categorias={categorias}
-          handleChange={handleChange}
-          handleSubmit={handleSubmit}
-          onClose={() =>
-            setModalOpen(false)
-          }
-          editando={editando}
-        />
-
-      </Modal>
-
-    </div>
+    <CrudPage
+      title="Productos"
+      subtitle={`${crud.items.length} productos`}
+      newLabel="Nuevo producto"
+      entityLabel="producto"
+      canWrite={puedeEscribir}
+      columns={columns}
+      rowKey="id_producto"
+      data={crud.paginatedData}
+      loading={crud.loading}
+      page={crud.page}
+      lastPage={crud.lastPage}
+      onPageChange={crud.onPageChange}
+      search={crud.search}
+      onSearchChange={crud.onSearchChange}
+      modalOpen={crud.modalOpen}
+      onCloseModal={() => crud.setModalOpen(false)}
+      onNew={crud.openCreate}
+      modalTitle={crud.editando ? 'Editar Producto' : 'Nuevo Producto'}
+      FormComponent={ProductoForm}
+      formProps={{
+        form: crud.form,
+        categorias,
+        handleChange: crud.handleChange,
+        handleSubmit: crud.handleSubmit,
+        onClose: () => crud.setModalOpen(false),
+        editando: crud.editando,
+      }}
+      deleteTarget={crud.deleteTarget}
+      deleting={crud.deleting}
+      onConfirmDelete={crud.confirmarEliminar}
+      onCancelDelete={() => crud.setDeleteTarget(null)}
+    />
   )
 }
 

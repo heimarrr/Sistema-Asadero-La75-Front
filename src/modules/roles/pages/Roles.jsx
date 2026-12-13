@@ -1,173 +1,55 @@
-import { useEffect, useState } from 'react'
-import toast from 'react-hot-toast'
-import '@/styles/global.css'
-import '@/styles/components/table.css'
-import '@/styles/components/modal.css'
-import Table from '@/components/ui/Table'
-import Modal from '../../../components/ui/Modal'
-import usePagination from '@/hooks/usePagination.jsx'
+import { Pencil, Trash2, ToggleLeft, ToggleRight, Shield } from 'lucide-react'
+import CrudPage from '@/components/ui/CrudPage'
 import RolForm from '../components/RolForm'
-import useSearch from '@/hooks/useSearch' // 👈 NUEVO
-
-import {
-  Plus,
-  Pencil,
-  Trash2,
-  ToggleLeft,
-  ToggleRight,
-  Shield,
-} from 'lucide-react'
-
+import useCrudResource from '@/hooks/useCrudResource'
 import {
   getRoles,
   createRol,
   updateRol,
   deleteRol,
   toggleRolEstado,
-} from '@/modules/roles/services/rolesService'
+} from '../services/rolesService'
 
-const ROLES_SEARCH_KEYS = ['nombre', 'descripcion']
+const service = {
+  getAll: getRoles,
+  create: createRol,
+  update: updateRol,
+  remove: deleteRol,
+  toggle: toggleRolEstado,
+}
+
+const SEARCH_KEYS = ['nombre', 'descripcion']
+
+const emptyForm = () => ({ nombre: '', descripcion: '', status: true })
+
+const toForm = (r) => ({
+  nombre: r.nombre,
+  descripcion: r.descripcion || '',
+  status: r.status,
+})
+
+const parseValue = (name, value) => (name === 'status' ? value === '1' : value)
+
+const messages = {
+  loadError: 'Error al cargar roles',
+  createOk: 'Rol creado',
+  updateOk: 'Rol actualizado',
+  deleteOk: 'Rol eliminado',
+  deleteError: 'Error al eliminar',
+  toggleOk: 'Estado actualizado',
+  toggleError: 'Error al cambiar estado',
+  saveError: 'Error',
+}
 
 function Roles() {
-  const [roles, setRoles] = useState([])
-  const [modalOpen, setModalOpen] = useState(false)
-
-  const [form, setForm] = useState({
-    nombre: '',
-    descripcion: '',
-    status: true,
+  const crud = useCrudResource({
+    service,
+    searchKeys: SEARCH_KEYS,
+    emptyForm,
+    toForm,
+    parseValue,
+    messages,
   })
-
-  const [editando, setEditando] = useState(false)
-  const [idActual, setIdActual] = useState(null)
-
-  const {
-      search,
-      setSearch,
-      filteredData: rolesFiltrados,
-    } = useSearch(roles, ROLES_SEARCH_KEYS)
-
-  const {
-    paginatedData: rolesPaginados,
-    page,
-    lastPage,
-    onPageChange,
-  } = usePagination(rolesFiltrados, 10) // 10 productos por página, ajusta si quieres
-
-
-  const handleSearchChange = (value) => {
-    setSearch(value)
-    onPageChange(1)
-  }
-
-  // cargar roles
-  const loadRoles = async () => {
-    try {
-      const data = await getRoles()
-
-      setRoles(data)
-      
-
-    } catch {
-      toast.error('Error al cargar roles')
-
-    }
-  }
-
-  useEffect(() => {
-    loadRoles()
-  }, [])
-
-  // cambios formulario
-  const handleChange = (e) => {
-    let value = e.target.value
-
-    if (e.target.name === 'status') {
-      value = value === '1'
-    }
-
-    setForm({
-      ...form,
-      [e.target.name]: value,
-    })
-  }
-
-  // abrir crear
-  const openCreate = () => {
-    setForm({
-      nombre: '',
-      descripcion: '',
-      status: true,
-    })
-
-    setEditando(false)
-    setIdActual(null)
-    setModalOpen(true)
-  }
-
-  // abrir editar
-  const openEdit = (rol) => {
-    setForm({
-      nombre: rol.nombre,
-      descripcion: rol.descripcion || '',
-      status: rol.status,
-    })
-
-    setIdActual(rol.id_rol)
-    setEditando(true)
-    setModalOpen(true)
-  }
-
-  // guardar
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-
-    try {
-      if (editando) {
-        await updateRol(idActual, form)
-
-        toast.success('Rol actualizado')
-      } else {
-        await createRol(form)
-
-        toast.success('Rol creado')
-      }
-
-      setModalOpen(false)
-
-      loadRoles()
-    } catch (error) {
-      toast.error(error.response?.data?.message || 'Error')
-    }
-  }
-
-  // eliminar
-  const handleDelete = async (id) => {
-    if (!confirm('¿Eliminar rol?')) return
-
-    try {
-      await deleteRol(id)
-
-      toast.success('Rol eliminado')
-
-      loadRoles()
-    } catch {
-      toast.error('Error al eliminar')
-    }
-  }
-
-  // cambiar estado
-  const toggleEstado = async (id) => {
-    try {
-      await toggleRolEstado(id)
-
-      toast.success('Estado actualizado')
-
-      loadRoles()
-    } catch {
-      toast.error('Error al cambiar estado')
-    }
-  }
 
   const columns = [
     {
@@ -175,18 +57,13 @@ function Roles() {
       render: (r) => (
         <div className="pg-role">
           <div className="pg-icon">
-            <Shield size={16} />
+            <Shield size={16} aria-hidden="true" />
           </div>
           {r.nombre}
         </div>
       ),
     },
-
-    {
-      header: 'Descripción',
-      accessor: 'descripcion',
-    },
-
+    { header: 'Descripción', accessor: 'descripcion' },
     {
       header: 'Estado',
       render: (r) => (
@@ -195,7 +72,6 @@ function Roles() {
         </span>
       ),
     },
-
     {
       header: 'Acciones',
       render: (r) => (
@@ -203,25 +79,29 @@ function Roles() {
           <button
             type="button"
             className="pg-btn edit"
-            onClick={() => openEdit(r)}
+            onClick={() => crud.openEdit(r)}
+            aria-label={'Editar ' + r.nombre}
+            title="Editar"
           >
-            <Pencil size={14} />
+            <Pencil size={14} aria-hidden="true" />
           </button>
-
           <button
             type="button"
             className="pg-btn toggle"
-            onClick={() => toggleEstado(r.id_rol)}
+            onClick={() => crud.toggleEstado(r)}
+            aria-label={(r.status ? 'Desactivar ' : 'Activar ') + r.nombre}
+            title="Cambiar estado"
           >
             {r.status ? <ToggleRight size={14} /> : <ToggleLeft size={14} />}
           </button>
-
           <button
             type="button"
             className="pg-btn del"
-            onClick={() => handleDelete(r.id_rol)}
+            onClick={() => crud.setDeleteTarget(r)}
+            aria-label={'Eliminar ' + r.nombre}
+            title="Eliminar"
           >
-            <Trash2 size={14} />
+            <Trash2 size={14} aria-hidden="true" />
           </button>
         </div>
       ),
@@ -229,50 +109,37 @@ function Roles() {
   ]
 
   return (
-    <div className="pg">
-      <div className="pg-header">
-        <div>
-          <h1 className="pg-title">Roles</h1>
-
-          <p className="pg-sub">{roles?.length || 0} roles</p>
-        </div>
-
-        <button type="button" className="pg-btn-new" onClick={openCreate}>
-          <Plus size={16} />
-          Nuevo
-        </button>
-      </div>
-
-      {/* TABLA */}
-
-      <Table columns={columns}
-        data={rolesPaginados}   // 👈 3. usar la página actual, no "productos" completo
-        rowKey="id_rol"
-        page={page}                 // 👈 4. props de paginación
-        lastPage={lastPage}
-        onPageChange={onPageChange}
-        searchable
-        searchPlaceholder="Buscar..."
-        searchValue={search}
-        onSearchChange={handleSearchChange}
-      />
-
-      {/* MODAL */}
-
-      <Modal
-        open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title={editando ? 'Editar Rol' : 'Nuevo Rol'}
-      >
-        <RolForm
-          form={form}
-          handleChange={handleChange}
-          handleSubmit={handleSubmit}
-          onClose={() => setModalOpen(false)}
-          editando={editando}
-        />
-      </Modal>
-    </div>
+    <CrudPage
+      title="Roles"
+      subtitle={`${crud.items.length} roles`}
+      newLabel="Nuevo rol"
+      entityLabel="rol"
+      columns={columns}
+      rowKey="id_rol"
+      data={crud.paginatedData}
+      loading={crud.loading}
+      page={crud.page}
+      lastPage={crud.lastPage}
+      onPageChange={crud.onPageChange}
+      search={crud.search}
+      onSearchChange={crud.onSearchChange}
+      modalOpen={crud.modalOpen}
+      onCloseModal={() => crud.setModalOpen(false)}
+      onNew={crud.openCreate}
+      modalTitle={crud.editando ? 'Editar Rol' : 'Nuevo Rol'}
+      FormComponent={RolForm}
+      formProps={{
+        form: crud.form,
+        handleChange: crud.handleChange,
+        handleSubmit: crud.handleSubmit,
+        onClose: () => crud.setModalOpen(false),
+        editando: crud.editando,
+      }}
+      deleteTarget={crud.deleteTarget}
+      deleting={crud.deleting}
+      onConfirmDelete={crud.confirmarEliminar}
+      onCancelDelete={() => crud.setDeleteTarget(null)}
+    />
   )
 }
 

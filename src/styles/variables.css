@@ -1,5 +1,7 @@
+/* Escala única de breakpoints: 480 / 768 / 1024.
+   Las media queries usan estos valores (no se pueden consumir var() en @media). */
 :root {
-  /* FONDOS (dark moderno con toque azul profundo) */
+  /* FONDOS */
   --color-bg: #0b1220;
   --color-bg-soft: #0f172a;
   --color-surface: #111c33;
@@ -8,35 +10,42 @@
   --color-input-bg: #0f172a;
   --color-input-bg-focus: #111c33;
 
-  /* TEXTOS (más claros y legibles) */
+  /* TEXTOS */
   --color-text: #e5e7eb;
   --color-text-secondary: #aab3c5;
   --color-text-heading: #ffffff;
   --color-muted: #7c879a;
-  --color-muted-strong: #5b6475;
+  --color-muted-strong: #5b6475; /* solo decorativo: no usar en texto */
   --color-placeholder: #7c879a;
 
-  /* BORDES (más suaves, menos agresivos) */
+  /* BORDES */
   --color-border: #1f2a44;
   --color-border-hover: #2b3a5f;
 
-  /* PRIMARIO (indigo/teal más moderno y vibrante) */
-  --color-primary: #4f8cff;
-  --color-primary-hover: #3b7cff;
-  --color-primary-border-focus: rgba(79, 140, 255, 0.45);
-  --color-primary-focus-ring: rgba(79, 140, 255, 0.12);
-  --color-primary-shadow: rgba(79, 140, 255, 0.22);
-  --color-primary-shadow-hover: rgba(79, 140, 255, 0.30);
+  /* PRIMARIO — azul de acción, 5.17:1 con texto blanco (WCAG AA) */
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
+  --color-primary-border-focus: rgba(37, 99, 235, 0.55);
+  --color-primary-focus-ring: rgba(37, 99, 235, 0.18);
+  --color-primary-shadow: rgba(37, 99, 235, 0.25);
+  --color-primary-shadow-hover: rgba(37, 99, 235, 0.35);
+  --color-primary-soft: rgba(37, 99, 235, 0.12);
+  --color-primary-soft-strong: rgba(37, 99, 235, 0.2);
+  --color-primary-text: #93c5fd;
 
-  /* ESTADOS (más “soft”, menos rojo agresivo) */
+  /* ESTADOS */
   --color-success-bg: #0f2f25;
   --color-success-text: #34d399;
-
+  --color-warning-text: #fbbf24;
   --color-danger-bg: #2a1215;
   --color-danger-text: #fb7185;
 
-  /* TABLA / COMPONENTES */
+  /* COMPONENTES */
   --color-table-card: #0f172a;
   --color-table-bg: #061229;
   --color-table-header: #151e31;
+
+  /* BADGE DEL MENÚ DE USUARIO */
+  --accent-bg: var(--color-primary-soft);
+  --accent-text: var(--color-primary-text);
 }

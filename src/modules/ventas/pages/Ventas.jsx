@@ -2,15 +2,13 @@ import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import { ShoppingBag, Eye, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import '@/styles/global.css'
-import '@/styles/components/table.css'
-import '@/styles/components/modal.css'
 import Table from '@/components/ui/Table'
 import VentaDetalleModal from '../components/VentaDetalleModal'
 import VentaDeleteModal from '../components/VentaDeleteModal'
 import { getVentas, getVenta, deleteVenta } from '../services/ventasService'
 import usePagination from '@/hooks/usePagination.jsx'
-import useSearch from '@/hooks/useSearch' // 👈 NUEVO
+import useSearch from '@/hooks/useSearch'
+import formatCOP from '@/utils/format'
 
 const VENTAS_SEARCH_KEYS = [
   'id_venta',
@@ -107,7 +105,7 @@ function Ventas() {
   },
   {
     header: 'Total',
-    render: (v) => `$ ${Number(v.total).toLocaleString()}`,
+    render: (v) => formatCOP(v.total),
   },
   {
     header: 'Estado',
@@ -121,11 +119,23 @@ function Ventas() {
     header: 'Acciones',
     render: (v) => (
       <div className="pg-actions">
-        <button type="button" className="pg-btn" onClick={() => verDetalle(v.id_venta)}>
+        <button
+            type="button"
+            className="pg-btn"
+            onClick={() => verDetalle(v.id_venta)}
+            aria-label={"Ver detalle de la venta #" + v.id_venta}
+            title="Ver detalle"
+          >
           <Eye size={14} />
         </button>
         {v.status == 1 && (
-          <button type="button" className="pg-btn del" onClick={() => openEliminar(v)}>
+          <button
+            type="button"
+            className="pg-btn del"
+            onClick={() => openEliminar(v)}
+            aria-label={"Anular venta #" + v.id_venta}
+            title="Anular"
+          >
             <Trash2 size={14} />
           </button>
         )}
@@ -158,7 +168,7 @@ function Ventas() {
           lastPage={lastPage}
           onPageChange={onPageChange}
           searchable
-          searchPlaceholder="Buscar..."
+          searchPlaceholder="Buscar…"
           searchValue={search}
           onSearchChange={handleSearchChange}
         />

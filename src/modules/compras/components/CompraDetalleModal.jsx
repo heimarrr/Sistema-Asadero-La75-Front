@@ -1,4 +1,5 @@
 import { X } from 'lucide-react'
+import formatCOP from '@/utils/format'
 
 function CompraDetalleModal({
   open,
@@ -34,6 +35,7 @@ function CompraDetalleModal({
             type="button"
             className="pg-btn"
             onClick={onClose}
+            aria-label="Cerrar"
           >
             <X size={16} />
           </button>
@@ -71,17 +73,11 @@ function CompraDetalleModal({
                       </td>
 
                       <td>
-                        $
-                        {Number(
-                          item.precio_unitario
-                        ).toLocaleString()}
+                        {formatCOP(item.precio_unitario)}
                       </td>
 
                       <td>
-                        $
-                        {Number(
-                          item.subtotal
-                        ).toLocaleString()}
+                        {formatCOP(item.subtotal)}
                       </td>
 
                     </tr>
@@ -108,10 +104,7 @@ function CompraDetalleModal({
           >
 
             <strong>
-              Total: $
-              {Number(
-                compraDetalle?.total || 0
-              ).toLocaleString()}
+              Total: {formatCOP(compraDetalle?.total)}
             </strong>
 
           </div>

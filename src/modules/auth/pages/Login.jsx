@@ -5,7 +5,6 @@ import { loginRequest } from '@/modules/auth/services/authService'
 import { useAuth } from '@/context/AuthContext'
 import toast from 'react-hot-toast'
 import LoginForm from '@/modules/auth/components/LoginForm'
-import '@/modules/auth/styles/login.css'
 
 const getLoginErrorMessage = (error) => {
   if (!error?.response) {

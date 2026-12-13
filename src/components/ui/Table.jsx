@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Search, X, Loader2 } from 'lucide-react'
 
 function Table({
   columns,
@@ -6,11 +6,12 @@ function Table({
   loading = false,
   rowKey = 'id',
   emptyMessage = 'No hay registros',
+  ariaLabel = 'Resultados',
   page = 1,
   lastPage = 1,
   onPageChange = () => {},
   searchable = false,
-  searchPlaceholder = 'Buscar...',
+  searchPlaceholder = 'Buscar…',
   searchValue = '',
   onSearchChange = () => {},
 }) {
@@ -40,6 +41,7 @@ function Table({
           <input
             type="text"
             className="table-search-input"
+            aria-label={searchPlaceholder}
             placeholder={searchPlaceholder}
             value={searchValue}
             onChange={(e) => onSearchChange(e.target.value)}
@@ -58,17 +60,29 @@ function Table({
       )}
 
       {loading ? (
-        <div className="pg-loading">Cargando...</div>
+        <div className="pg-loading" role="status" aria-live="polite">
+          <Loader2 className="pg-loading-spin" size={18} aria-hidden="true" />
+          Cargando…
+        </div>
       ) : (
         <>
           {/* TABLA */}
-          <div className="pg-table-container">
-            <table className="pg-table">
+          <p className="table-scroll-hint">
+            Desliza horizontalmente para ver todas las columnas →
+          </p>
+
+          <div
+            className="pg-table-container"
+            role="region"
+            aria-label="Tabla de registros"
+            tabIndex={0}
+          >
+            <table className="pg-table" aria-label={ariaLabel}>
 
               <thead>
                 <tr>
                   {columns.map((col) => (
-                    <th key={col.accessor || col.id || col.header}>
+                    <th key={col.accessor || col.id || col.header} scope="col">
                       {col.header}
                     </th>
                   ))}
@@ -91,7 +105,7 @@ function Table({
                   })
                 ) : (
                   <tr>
-                    <td colSpan={columns.length} style={{ textAlign: 'center' }}>
+                    <td colSpan={columns.length} className="table-empty" role="status">
                       {emptyMessage}
                     </td>
                   </tr>

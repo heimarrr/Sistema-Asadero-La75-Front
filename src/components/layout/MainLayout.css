@@ -1,8 +1,7 @@
-@import "@/styles/variables.css";
-
 .ml-root {
   display: flex;
   height: 100vh;
+  height: 100dvh;
   background: var(--color-bg);
   overflow: hidden;
 }
@@ -42,3 +41,22 @@
   padding: 2.5rem;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
 }
+
+/* ========================
+   RESPONSIVE
+========================================================= */
+@media (max-width: 1024px) {
+  .ml-main { padding: 1.25rem; }
+  .ml-card { padding: 1.5rem; border-radius: 18px; }
+}
+
+@media (max-width: 768px) {
+  .ml-main { padding: 1rem; }
+  .ml-card { padding: 1.25rem; border-radius: 16px; }
+}
+
+@media (max-width: 480px) {
+  .ml-main { padding: 0.75rem; }
+  .ml-card { padding: 1rem; border-radius: 14px; }
+}
+

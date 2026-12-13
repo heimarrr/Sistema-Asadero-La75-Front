@@ -22,7 +22,7 @@
 .pg-modal {
   background: var(--color-table-card);  /* ✅ consistente con el resto */
   border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--color-border);
   width: 100%;
   max-width: 440px;
   box-shadow:
@@ -43,7 +43,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 1.25rem 1.5rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .pg-modal-title {
@@ -59,8 +59,8 @@
   height: 32px;
   min-width: 32px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   color: var(--color-muted);
   display: flex;
   align-items: center;
@@ -71,9 +71,9 @@
 }
 
 .pg-modal-close:hover {
-  background: rgba(248, 113, 113, 0.08);
-  border-color: rgba(248, 113, 113, 0.2);
-  color: #f87171;
+  background: var(--color-danger-bg);
+  border-color: rgba(251, 113, 133, 0.3);
+  color: var(--color-danger-text);
 }
 
 .pg-modal-close:focus-visible {
@@ -98,7 +98,7 @@
   justify-content: flex-end;
   gap: 10px;
   padding: 1rem 1.5rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  border-top: 1px solid var(--color-border);
   background: rgba(0, 0, 0, 0.1);      /* ✅ leve separación visual del body */
 }
 
@@ -119,7 +119,7 @@
 }
 
 .pg-btn-cancel:hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--color-surface-hover);
   border-color: var(--color-border-hover);
   color: var(--color-text);
 }
@@ -236,3 +236,76 @@
 .pg-modal-body .pg-table td:nth-child(4) {
   width: 20%;
 }
+
+/* =========================================================
+   BOTÓN DESTRUCTIVO ? confirmaciones de eliminación
+   Contraste: #fb7185 sobre #2a1215 = 6.35:1 (WCAG AA)
+========================================================= */
+.pg-btn-danger {
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 10px;
+  border: 1px solid rgba(251, 113, 133, 0.28);
+  background: var(--color-danger-bg, #2a1215);
+  color: var(--color-danger-text, #fb7185);
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .15s ease;
+  white-space: nowrap;
+}
+
+.pg-btn-danger:hover:not(:disabled) {
+  background: rgba(251, 113, 133, 0.18);
+  border-color: rgba(251, 113, 133, 0.45);
+  color: #fda4af;
+}
+
+.pg-btn-danger:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.pg-btn-danger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.pg-btn-danger:focus-visible {
+  outline: 2px solid var(--color-danger-text, #fb7185);
+  outline-offset: 2px;
+}
+
+/* Diálogo de confirmación de acciones destructivas */
+.confirm-dialog-warning {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--color-danger-bg, #2a1215);
+  color: var(--color-danger-text, #fb7185);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.confirm-dialog-message {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-text);
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 480px) {
+  .pg-btn-danger {
+    width: 100%;
+  }
+}
+
+/* El footer del ConfirmDialog vive dentro del body: compensa su padding */
+.confirm-dialog-footer {
+  margin: 0 -1.5rem -1.5rem;
+}
+

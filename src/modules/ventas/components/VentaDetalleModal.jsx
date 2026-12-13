@@ -1,4 +1,5 @@
 import { X } from 'lucide-react'
+import formatCOP from '@/utils/format'
 
 function VentaDetalleModal({ open, onClose, ventaDetalle }) {
   if (!open) return null
@@ -11,7 +12,7 @@ function VentaDetalleModal({ open, onClose, ventaDetalle }) {
 
         <div className="pg-modal-header">
           <h3>Detalle Venta #{ventaDetalle?.id_venta}</h3>
-          <button type="button" className="pg-btn" onClick={onClose}>
+          <button type="button" className="pg-btn" onClick={onClose} aria-label="Cerrar">
             <X size={16} />
           </button>
         </div>
@@ -32,8 +33,8 @@ function VentaDetalleModal({ open, onClose, ventaDetalle }) {
                   <tr key={index}>
                     <td>{item.producto?.nombre || '-'}</td>
                     <td>{item.cantidad}</td>
-                    <td>${Number(item.precio_unitario).toLocaleString()}</td>
-                    <td>${Number(item.subtotal).toLocaleString()}</td>
+                    <td>{formatCOP(item.precio_unitario)}</td>
+                    <td>{formatCOP(item.subtotal)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -44,7 +45,7 @@ function VentaDetalleModal({ open, onClose, ventaDetalle }) {
 
           <div style={{ marginTop: '20px', textAlign: 'right' }}>
             <strong>
-              Total: ${Number(ventaDetalle?.total || 0).toLocaleString()}
+              Total: {formatCOP(ventaDetalle?.total)}
             </strong>
           </div>
         </div>

@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from "react";
-import { ChevronDown, LogOut, Download } from "lucide-react";
+import { ChevronDown, LogOut, Download, Menu } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import "./Navbar.css";
 
 // El rol se guarda como número en localStorage y en la respuesta de /me
 const ROLES = {
@@ -10,7 +9,7 @@ const ROLES = {
   3: "Compras",
 };
 
-export const Navbar = ({ logout }) => {
+export const Navbar = ({ logout, onMenuClick, menuOpen }) => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const menuRef = useRef(null);
   const triggerRef = useRef(null);
@@ -67,6 +66,17 @@ export const Navbar = ({ logout }) => {
 
   return (
     <header className="nb">
+      <button
+        type="button"
+        className="nb-menu-btn"
+        onClick={onMenuClick}
+        aria-label="Abrir menú de navegación"
+        aria-expanded={Boolean(menuOpen)}
+        aria-controls="mobile-nav"
+      >
+        <Menu size={20} aria-hidden="true" />
+      </button>
+
       <div className="nb-right">
         <div className="nb-user-menu">
           <button

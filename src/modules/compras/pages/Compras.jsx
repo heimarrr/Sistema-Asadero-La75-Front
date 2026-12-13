@@ -2,15 +2,13 @@ import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import { Eye, Trash2, ShoppingCart } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import '@/styles/global.css'
-import '@/styles/components/table.css'
-import '@/styles/components/modal.css'
 import Table from '@/components/ui/Table'
 import CompraDetalleModal from '../components/CompraDetalleModal'
 import CompraDeleteModal from '../components/CompraDeleteModal'
 import { getCompras, getCompra, deleteCompra } from '../services/comprasService'
 import usePagination from '@/hooks/usePagination'
-import useSearch from '@/hooks/useSearch' // 👈 NUEVO
+import useSearch from '@/hooks/useSearch'
+import formatCOP from '@/utils/format'
 
 const COMPRAS_SEARCH_KEYS = [
   'id_compra', 
@@ -60,14 +58,10 @@ function Compras() {
     try {
       const data = await getCompra(id)
 
-      console.log(data)
-
       setCompraDetalle(data)
 
       setModalDetalle(true)
-    } catch (error) {
-      console.error(error)
-
+    } catch {
       toast.error('Error al obtener detalle')
     }
   }
@@ -87,8 +81,6 @@ function Compras() {
 
       loadCompras()
     } catch (error) {
-      console.error(error)
-
       toast.error(error.response?.data?.message || 'Error al anular compra')
     }
   }
@@ -128,7 +120,7 @@ function Compras() {
     {
       header: 'Total',
 
-      render: (c) => `$ ${Number(c.total).toLocaleString()}`,
+      render: (c) => formatCOP(c.total),
     },
 
     {
@@ -146,12 +138,24 @@ function Compras() {
 
       render: (c) => (
         <div className="pg-actions">
-          <button className="pg-btn" onClick={() => verDetalle(c.id_compra)}>
+          <button
+            type="button"
+            className="pg-btn"
+            onClick={() => verDetalle(c.id_compra)}
+            aria-label={"Ver detalle de la compra #" + c.id_compra}
+            title="Ver detalle"
+          >
             <Eye size={14} />
           </button>
 
           {c.status == 1 && (
-            <button className="pg-btn del" onClick={() => openEliminar(c)}>
+            <button
+            type="button"
+            className="pg-btn del"
+            onClick={() => openEliminar(c)}
+            aria-label={"Anular compra #" + c.id_compra}
+            title="Anular"
+          >
               <Trash2 size={14} />
             </button>
           )}
@@ -183,7 +187,7 @@ function Compras() {
         lastPage={lastPage}
         onPageChange={onPageChange}
         searchable
-        searchPlaceholder="Buscar..."
+        searchPlaceholder="Buscar…"
         searchValue={search}
         onSearchChange={handleSearchChange}
       />

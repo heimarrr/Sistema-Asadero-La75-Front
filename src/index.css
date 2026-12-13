@@ -1,3 +1,3 @@
+/* Entry point único de estilos: el orden de importación se define en main.jsx.
+   Solo se conserva el reset base de Tailwind; las utilidades ya no se usan. */
 @tailwind base;
-@tailwind components;
-@tailwind utilities;

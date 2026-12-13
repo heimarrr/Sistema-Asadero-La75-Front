@@ -1,33 +1,23 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
-
-import '@/styles/global.css'
-import '../styles/nuevaVenta.css'
-
+import { Plus } from 'lucide-react'
+import formatCOP from '@/utils/format'
+import ProductPicker from '@/components/ui/operation/ProductPicker'
+import LineItemsTable from '@/components/ui/operation/LineItemsTable'
+import OperationSummary from '@/components/ui/operation/OperationSummary'
+import OperationHeader from '@/components/ui/operation/OperationHeader'
+import ConfirmarVentaModal from '../components/nueva-venta/ConfirmarVentaModal'
 import { getProductos } from '@/modules/productos/services/productosService'
 import { createVenta } from '../services/ventasService'
 
-import VentaHeader from '../components/nueva-venta/VentaHeader'
-import AgregarProductoForm from '../components/nueva-venta/AgregarProductoForm'
-import CarritoTable from '../components/nueva-venta/CarritoTable'
-import ConfirmarVentaModal from '../components/nueva-venta/ConfirmarVentaModal'
-
 function NuevaVenta() {
+  const navigate = useNavigate()
+
   const [productos, setProductos] = useState([])
-
   const [loading, setLoading] = useState(false)
-
-  const [form, setForm] = useState({
-    productos: [],
-  })
-
-  const [detalle, setDetalle] = useState({
-    id_producto: '',
-    cantidad: 1,
-  })
-
-  const [busqueda, setBusqueda] = useState('')
-
+  const [items, setItems] = useState([])
+  const [detalle, setDetalle] = useState({ id_producto: '', cantidad: 1 })
   const [modalOpen, setModalOpen] = useState(false)
 
   useEffect(() => {
@@ -36,9 +26,7 @@ function NuevaVenta() {
 
   const loadProductos = async () => {
     try {
-      const data = await getProductos()
-
-      setProductos(data || [])
+      setProductos((await getProductos()) || [])
     } catch {
       toast.error('Error al cargar productos')
     }
@@ -48,9 +36,7 @@ function NuevaVenta() {
     (p) => p.id_producto == detalle.id_producto,
   )
 
-  const productosFiltrados = productos.filter((p) =>
-    p.nombre.toLowerCase().includes(busqueda.toLowerCase()),
-  )
+  const total = items.reduce((acc, item) => acc + Number(item.subtotal), 0)
 
   const agregarProducto = () => {
     if (!detalle.id_producto) {
@@ -68,68 +54,50 @@ function NuevaVenta() {
     }
 
     if (cantidad > productoActual.stock_actual) {
-      return toast.error(
-        `Stock disponible: ${productoActual.stock_actual}`,
-      )
+      return toast.error(`Stock disponible: ${productoActual.stock_actual}`)
     }
 
-    const productoExiste = form.productos.find(
+    const existente = items.find(
       (p) => p.id_producto == detalle.id_producto,
     )
 
-    if (productoExiste) {
-      const nuevaCantidad = productoExiste.cantidad + cantidad
+    if (existente) {
+      const nuevaCantidad = existente.cantidad + cantidad
 
       if (nuevaCantidad > productoActual.stock_actual) {
         return toast.error('Stock insuficiente')
       }
 
-      const nuevosProductos = form.productos.map((p) =>
-        p.id_producto == detalle.id_producto
-          ? {
-              ...p,
-              cantidad: nuevaCantidad,
-              subtotal: p.precio_unitario * nuevaCantidad,
-            }
-          : p,
+      setItems(
+        items.map((p) =>
+          p.id_producto == detalle.id_producto
+            ? {
+                ...p,
+                cantidad: nuevaCantidad,
+                subtotal: p.precio_unitario * nuevaCantidad,
+              }
+            : p,
+        ),
       )
-
-      setForm({
-        ...form,
-        productos: nuevosProductos,
-      })
     } else {
-      const nuevoProducto = {
-        id_producto: productoActual.id_producto,
-        nombre: productoActual.nombre,
-        precio_unitario: Number(productoActual.precio_venta),
-        cantidad,
-        subtotal:
-          Number(productoActual.precio_venta) * cantidad,
-        stock_actual: productoActual.stock_actual,
-      }
-
-      setForm({
-        ...form,
-        productos: [...form.productos, nuevoProducto],
-      })
+      setItems([
+        ...items,
+        {
+          id_producto: productoActual.id_producto,
+          nombre: productoActual.nombre,
+          precio_unitario: Number(productoActual.precio_venta),
+          cantidad,
+          subtotal: Number(productoActual.precio_venta) * cantidad,
+          stock_actual: productoActual.stock_actual,
+        },
+      ])
     }
 
-    setDetalle({
-      id_producto: '',
-      cantidad: 1,
-    })
-
-    setBusqueda('')
+    setDetalle({ id_producto: '', cantidad: 1 })
   }
 
   const eliminarProducto = (id) => {
-    setForm({
-      ...form,
-      productos: form.productos.filter(
-        (p) => p.id_producto !== id,
-      ),
-    })
+    setItems(items.filter((p) => p.id_producto !== id))
   }
 
   const cambiarCantidad = (id, valor) => {
@@ -137,39 +105,24 @@ function NuevaVenta() {
 
     if (cantidad < 1) return
 
-    const item = form.productos.find(
-      (p) => p.id_producto === id,
-    )
-
+    const item = items.find((p) => p.id_producto === id)
     if (!item) return
 
     if (cantidad > item.stock_actual) {
       return toast.error('Stock insuficiente')
     }
 
-    const nuevosProductos = form.productos.map((p) =>
-      p.id_producto === id
-        ? {
-            ...p,
-            cantidad,
-            subtotal: p.precio_unitario * cantidad,
-          }
-        : p,
+    setItems(
+      items.map((p) =>
+        p.id_producto === id
+          ? { ...p, cantidad, subtotal: p.precio_unitario * cantidad }
+          : p,
+      ),
     )
-
-    setForm({
-      ...form,
-      productos: nuevosProductos,
-    })
   }
 
-  const total = form.productos.reduce(
-    (acc, item) => acc + Number(item.subtotal),
-    0,
-  )
-
   const confirmarVenta = async () => {
-    if (form.productos.length === 0) {
+    if (items.length === 0) {
       return toast.error('Agrega productos')
     }
 
@@ -177,65 +130,133 @@ function NuevaVenta() {
       setLoading(true)
 
       await createVenta({
-        productos: form.productos.map((p) => ({
+        productos: items.map((p) => ({
           id_producto: p.id_producto,
           cantidad: p.cantidad,
         })),
       })
 
       toast.success('Venta registrada correctamente')
-
-      setForm({
-        productos: [],
-      })
-
-      setDetalle({
-        id_producto: '',
-        cantidad: 1,
-      })
-
-      setBusqueda('')
+      setItems([])
+      setDetalle({ id_producto: '', cantidad: 1 })
       setModalOpen(false)
-
       await loadProductos()
     } catch (error) {
-      toast.error(
-        error.response?.data?.message ||
-          'Error al registrar venta',
-      )
+      toast.error(error.response?.data?.message || 'Error al registrar venta')
     } finally {
       setLoading(false)
     }
   }
 
-  return (
-    <div className="vt">
-      <VentaHeader />
-
-      <div className="vt-grid">
-        <AgregarProductoForm
-          busqueda={busqueda}
-          setBusqueda={setBusqueda}
-          detalle={detalle}
-          setDetalle={setDetalle}
-          productosFiltrados={productosFiltrados}
-          productoActual={productoActual}
-          agregarProducto={agregarProducto}
+  const columns = [
+    { header: 'Producto', render: (item) => item.nombre },
+    {
+      header: 'Cantidad',
+      render: (item) => (
+        <input
+          type="number"
+          min="1"
+          className="op-input"
+          value={item.cantidad}
+          onChange={(event) => cambiarCantidad(item.id_producto, event.target.value)}
+          aria-label={'Cantidad de ' + item.nombre}
         />
+      ),
+    },
+    { header: 'Precio', render: (item) => formatCOP(item.precio_unitario) },
+    { header: 'Subtotal', render: (item) => formatCOP(item.subtotal) },
+  ]
 
-        <CarritoTable
-          carrito={form.productos}
-          total={total}
-          onCambiarCantidad={cambiarCantidad}
-          onQuitar={eliminarProducto}
-          onConfirmar={() => setModalOpen(true)}
+  return (
+    <div className="op">
+      <OperationHeader
+        title="Nueva venta"
+        subtitle="Registra una venta y actualiza automáticamente el inventario."
+        onBack={() => navigate('/ventas')}
+      />
+
+      <div className="op-grid">
+        <div className="op-card">
+          <h3 className="op-card-title">Agregar producto</h3>
+
+          <div className="op-form-row--sale">
+            <div>
+              <ProductPicker
+                products={productos}
+                value={detalle.id_producto}
+                onSelect={(product) =>
+                  setDetalle((previous) => ({
+                    ...previous,
+                    id_producto: product.id_producto,
+                  }))
+                }
+                formatPrice={formatCOP}
+              />
+
+              {productoActual && (
+                <p className="op-picker-note">
+                  Stock disponible: {productoActual.stock_actual}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label className="op-label" htmlFor="op-venta-cantidad">
+                Cantidad
+              </label>
+              <input
+                id="op-venta-cantidad"
+                type="number"
+                min="1"
+                className="op-input"
+                value={detalle.cantidad}
+                onChange={(event) =>
+                  setDetalle((previous) => ({
+                    ...previous,
+                    cantidad: event.target.value,
+                  }))
+                }
+              />
+            </div>
+
+            <button
+              type="button"
+              className="op-btn-primary op-btn-add"
+              onClick={agregarProducto}
+              aria-label="Agregar producto"
+              title="Agregar producto"
+            >
+              <Plus size={18} aria-hidden="true" />
+            </button>
+          </div>
+
+          <div style={{ marginTop: '1.5rem' }}>
+            <h3 className="op-card-title">Productos agregados</h3>
+            <LineItemsTable
+              items={items}
+              columns={columns}
+              onRemove={eliminarProducto}
+            />
+          </div>
+        </div>
+
+        <OperationSummary
+          title="Resumen"
+          label="Total venta"
+          value={total}
+          formatMoney={formatCOP}
+          submitLabel="Confirmar venta"
+          submitType="button"
+          disabled={items.length === 0}
+          onClick={() => setModalOpen(true)}
+          hint="Revisa las cantidades antes de confirmar."
         />
       </div>
 
       <ConfirmarVentaModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        carrito={form.productos}
+        carrito={items}
         total={total}
         loading={loading}
         onConfirmar={confirmarVenta}

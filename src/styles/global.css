@@ -1,5 +1,3 @@
-@import "./variables.css";
-
 /* RESET */
 *, *::before, *::after {
   box-sizing: border-box;
@@ -19,15 +17,19 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
   margin-bottom: 2rem;
 }
 
 .pg-title {
   font-size: 2rem;
   font-weight: 700;
-  color: var(--color-text-heading); /* ✅ variable en vez de #fff */
+  color: var(--color-text-heading);
   margin: 0;
   line-height: 1.2;
+  text-wrap: balance;
+  overflow-wrap: break-word;
 }
 
 .pg-sub {
@@ -51,19 +53,21 @@ body {
   cursor: pointer;
   font-size: 14px;
   font-weight: 600;
+  font-family: inherit;
   transition: background-color .18s ease, transform .18s ease, box-shadow .18s ease;
-  box-shadow: 0 8px 20px var(--color-primary-shadow); /* ✅ variable */
-  white-space: nowrap; /* ✅ evita que el texto se parta en pantallas chicas */
+  box-shadow: 0 8px 20px var(--color-primary-shadow);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .pg-btn-new:hover {
   background: var(--color-primary-hover);
   transform: translateY(-1px);
-  box-shadow: 0 12px 24px var(--color-primary-shadow-hover); /* ✅ variable */
+  box-shadow: 0 12px 24px var(--color-primary-shadow-hover);
 }
 
 .pg-btn-new:active {
-  transform: translateY(0); /* ✅ faltaba feedback táctil */
+  transform: translateY(0);
 }
 
 .pg-btn-new:focus-visible {
@@ -78,26 +82,31 @@ body {
   padding: 0 14px;
   border-radius: 12px;
   border: 1px solid var(--color-border);
-  background: var(--color-input-bg); /* ✅ variable */
-  color: var(--color-text);          /* ✅ hereda del sistema */
+  background: var(--color-input-bg);
+  color: var(--color-text);
   font-size: 14px;
   font-weight: 500;
-  font-family: inherit;              /* ✅ hereda Inter del body */
+  font-family: inherit;
   outline: none;
   transition: border-color .18s ease, box-shadow .18s ease;
 }
 
 .pg-input::placeholder {
-  color: var(--color-placeholder);  /* ✅ variable */
+  color: var(--color-placeholder);
 }
 
 .pg-input:focus,
 .pg-select:focus {
-  border-color: var(--color-primary-border-focus); /* ✅ variable */
-  box-shadow: 0 0 0 4px var(--color-primary-focus-ring); /* ✅ variable */
+  border-color: var(--color-primary-border-focus);
+  box-shadow: 0 0 0 4px var(--color-primary-focus-ring);
 }
 
-/* ✅ estado disabled — faltaba */
+.pg-input:focus-visible,
+.pg-select:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
 .pg-input:disabled,
 .pg-select:disabled {
   opacity: 0.5;
@@ -112,14 +121,14 @@ body {
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%239ca3af'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23aab3c5'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 12px center;
   background-size: 16px;
 }
 
 .pg-select option {
-  background: var(--color-input-bg); /* ✅ variable */
+  background: var(--color-input-bg);
   color: var(--color-text);
 }
 
@@ -129,11 +138,42 @@ body {
   align-items: center;
   justify-content: center;
   min-width: 78px;
-  height: 28px;                      /* ✅ 30 → 28, más proporcional con font-size 12 */
+  height: 28px;
   padding: 0 12px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
   line-height: 1;
-  white-space: nowrap;               /* ✅ evita que el texto se parta */
+  white-space: nowrap;
 }
+
+/* Evita que bloques de texto desborden el header en pantallas estrechas */
+.pg-header > div { min-width: 0; }
+
+
+/* =========================================================
+   CAMPOS DE FORMULARIO
+========================================================= */
+.pg-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pg-field-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.pg-field-hint {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.pg-field-error {
+  font-size: 12px;
+  color: var(--color-danger-text);
+}
+

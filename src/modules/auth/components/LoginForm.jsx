@@ -72,7 +72,7 @@ function LoginForm({
 
       <button type="submit" className="login-btn" disabled={loading}>
         {loading ? (
-          <Loader2 className="animate-spin" size={16} />
+          <Loader2 className="lf-spinner" size={16} />
         ) : (
           <LogIn size={16} />
         )}

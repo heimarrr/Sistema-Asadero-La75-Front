@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { useEffect } from 'react'
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 import RoleRoute from './components/layout/RoleRoute'
 import Login from './modules/auth/pages/Login'
@@ -15,9 +16,35 @@ import NuevaVenta from './modules/ventas/pages/NuevaVenta'
 import Compras from './modules/compras/pages/Compras'
 import NuevaCompra from './modules/compras/pages/NuevaCompra'
 
+const PAGE_TITLES = {
+  '/': 'Iniciar sesión',
+  '/home': 'Dashboard',
+  '/usuarios': 'Usuarios',
+  '/roles': 'Roles',
+  '/proveedores': 'Proveedores',
+  '/categorias': 'Categorías',
+  '/productos': 'Productos',
+  '/ventas': 'Ventas',
+  '/ventas/nueva': 'Nueva venta',
+  '/compras': 'Compras',
+  '/compras/nueva': 'Nueva compra',
+}
+
+function DocumentTitle() {
+  const { pathname } = useLocation()
+
+  useEffect(() => {
+    document.title = `${PAGE_TITLES[pathname] || 'Panel'} · Asadero La 75`
+  }, [pathname])
+
+  return null
+}
+
 function App() {
   return (
     <BrowserRouter>
+      <DocumentTitle />
+
       <Toaster
         position="top-right"
         toastOptions={{

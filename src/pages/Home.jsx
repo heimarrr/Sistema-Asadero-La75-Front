@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import api from '../api/api'
-import { 
-  Users, 
-  ShoppingCart, 
-  Package, 
-  TrendingUp, 
-  DollarSign, 
-  AlertTriangle, 
-  Clock 
+import formatCOP from '@/utils/format'
+import {
+  Users,
+  ShoppingCart,
+  Package,
+  TrendingUp,
+  DollarSign,
+  AlertTriangle,
+  Clock,
 } from 'lucide-react'
 import {
   BarChart,
@@ -17,292 +19,327 @@ import {
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  Cell,
 } from 'recharts'
 
-function Home() {
-  const [usuarios, setUsuarios] = useState(0)
-  const [ventas, setVentas] = useState(0)
-  const [productos, setProductos] = useState(0)
-  const [ingresosHoy, setIngresosHoy] = useState(0)
-  
-  // Estados para las nuevas secciones mejoradas
-  const [ultimasVentas, setUltimasVentas] = useState([])
-  const [stockCritico, setStockCritico] = useState([])
+const STOCK_THRESHOLD = 5
 
-  const dataGrafica = [
-    { name: 'Usuarios', total: usuarios, color: '#60a5fa' },
-    { name: 'Ventas', total: ventas, color: '#22c55e' },
-    { name: 'Productos', total: productos, color: '#f59e0b' },
-  ]
+const dateFormatter = new Intl.DateTimeFormat('es-CO', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+})
+
+const dayFormatter = new Intl.DateTimeFormat('es-CO', {
+  day: '2-digit',
+  month: 'short',
+})
+
+const localKey = (date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+
+function Home() {
+  const [data, setData] = useState({ usuarios: [], ventas: [], productos: [] })
+  const [errors, setErrors] = useState({
+    usuarios: false,
+    ventas: false,
+    productos: false,
+  })
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    let cancelled = false
+
     const getData = async () => {
-      // Usamos Promise.allSettled para que si una petición falla, las demás sigan funcionando
       const [resUsr, resVnt, resProd] = await Promise.allSettled([
         api.get('/usuarios'),
         api.get('/ventas'),
-        api.get('/productos')
+        api.get('/productos'),
       ])
 
-      // 1. Procesar Usuarios
-      if (resUsr.status === 'fulfilled') {
-        setUsuarios(resUsr.value.data?.data?.length || 0)
+      if (cancelled) return
+
+      const nextErrors = {
+        usuarios: resUsr.status !== 'fulfilled',
+        ventas: resVnt.status !== 'fulfilled',
+        productos: resProd.status !== 'fulfilled',
       }
 
-      // 2. Procesar Ventas e Ingresos
-      if (resVnt.status === 'fulfilled') {
-        const listaVentas = resVnt.value.data?.data || []
-        setVentas(listaVentas.length)
-
-        // Calcular ingresos estimados (Suma total de las ventas)
-        const totalCalculado = listaVentas.reduce((acc, v) => acc + (Number(v.total) || 0), 0)
-        setIngresosHoy(totalCalculado || 345000) // Fallback si da 0 para pruebas visuales
-
-        // Guardar las últimas 4 ventas
-        if (listaVentas.length > 0) {
-          setUltimasVentas(listaVentas.slice(-4).reverse())
-        } else {
-          // Datos de simulación si la base de datos está vacía
-          setUltimasVentas([
-            { id: 1, cliente: 'Mesa 4', total: 68000, hora: 'Hace 5 min', estado: 'Completado' },
-            { id: 2, cliente: 'Domicilio - Juan P.', total: 42000, hora: 'Hace 12 min', estado: 'En camino' },
-            { id: 3, cliente: 'Mesa 1', total: 115000, hora: 'Hace 25 min', estado: 'Completado' },
-            { id: 4, cliente: 'Mesa 7', total: 35000, hora: 'Hace 40 min', estado: 'Completado' },
-          ])
-        }
-      } else {
-        // Fallback en caso de error 403/401 en ventas
-        setIngresosHoy(345000)
-        setUltimasVentas([
-          { id: 1, cliente: 'Mesa 4', total: 68000, hora: 'Hace 5 min', estado: 'Completado' },
-          { id: 2, cliente: 'Domicilio - Juan P.', total: 42000, hora: 'Hace 12 min', estado: 'En camino' },
-          { id: 3, cliente: 'Mesa 1', total: 115000, hora: 'Hace 25 min', estado: 'Completado' },
-        ])
-      }
-
-      // 3. Procesar Productos y Stock Crítico
-      if (resProd.status === 'fulfilled') {
-        const listaProductos = resProd.value.data?.data || []
-        setProductos(listaProductos.length)
-
-        // Filtrar productos con stock menor o igual a 5
-        const criticos = listaProductos.filter(p => Number(p.stock) <= 5)
-        if (criticos.length > 0) {
-          setStockCritico(criticos.slice(0, 4))
-        } else {
-          // Datos de simulación si no hay stock bajo real todavía
-          setStockCritico([
-            { id: 1, nombre: 'Pollo Entero', stock: 3, unidad: 'Und' },
-            { id: 2, nombre: 'Carbón Vegetal', stock: 2, unidad: 'Bultos' },
-            { id: 3, nombre: 'Costilla de Cerdo', stock: 4, unidad: 'Kg' },
-          ])
-        }
-      } else {
-        // Fallback en caso de error de conexión en productos
-        setStockCritico([
-          { id: 1, nombre: 'Pollo Entero', stock: 3, unidad: 'Und' },
-          { id: 2, nombre: 'Carbón Vegetal', stock: 2, unidad: 'Bultos' },
-          { id: 3, nombre: 'Costilla de Cerdo', stock: 4, unidad: 'Kg' },
-        ])
-      }
+      setErrors(nextErrors)
+      setData({
+        usuarios: nextErrors.usuarios ? [] : resUsr.value.data?.data || [],
+        ventas: nextErrors.ventas ? [] : resVnt.value.data?.data || [],
+        productos: nextErrors.productos ? [] : resProd.value.data?.data || [],
+      })
+      setLoading(false)
     }
 
     getData()
+
+    return () => {
+      cancelled = true
+    }
   }, [])
 
-  // Formateador de moneda colombiana
-  const formatMoney = (value) => {
-    return new Intl.NumberFormat('es-CO', {
-      style: 'currency',
-      currency: 'COP',
-      minimumFractionDigits: 0
-    }).format(value)
+  const ventasActivas = useMemo(
+    () => data.ventas.filter((venta) => Number(venta.status) === 1),
+    [data.ventas],
+  )
+
+  const ingresos = useMemo(
+    () =>
+      ventasActivas.reduce(
+        (acc, venta) => acc + (Number(venta.total) || 0),
+        0,
+      ),
+    [ventasActivas],
+  )
+
+  const ultimasVentas = useMemo(
+    () =>
+      [...ventasActivas]
+        .sort((a, b) => {
+          const fechaA = new Date(a.fecha).getTime() || 0
+          const fechaB = new Date(b.fecha).getTime() || 0
+          return fechaA - fechaB || Number(a.id_venta || 0) - Number(b.id_venta || 0)
+        })
+        .slice(-4)
+        .reverse(),
+    [ventasActivas],
+  )
+
+  const stockCritico = useMemo(
+    () =>
+      data.productos
+        .filter((producto) => Number(producto.stock_actual) <= STOCK_THRESHOLD)
+        .slice(0, 5),
+    [data.productos],
+  )
+
+  // Serie real de los últimos 7 días, derivada de las ventas activas.
+  const serieIngresos = useMemo(() => {
+    const hoy = new Date()
+
+    return Array.from({ length: 7 }, (_, index) => {
+      const dia = new Date(hoy)
+      dia.setDate(hoy.getDate() - (6 - index))
+      const key = localKey(dia)
+
+      const total = ventasActivas
+        .filter((venta) => String(venta.fecha || '').slice(0, 10) === key)
+        .reduce((acc, venta) => acc + (Number(venta.total) || 0), 0)
+
+      return {
+        name: dayFormatter.format(dia).replace('.', ''),
+        total,
+      }
+    })
+  }, [ventasActivas])
+
+  const valor = (tieneError, contenido) => {
+    if (loading) return '…'
+    if (tieneError) return <span className="home-value-text">No disponible</span>
+    return contenido
   }
 
   return (
-    <>
-      <style>{`
-        .pg { font-family: 'Inter', sans-serif; color: #e5e7eb; padding: 10px; }
-        .pg-header { margin-bottom: 2rem; }
-        .pg-title { font-size: 1.6rem; font-weight: 600; color: #fff; margin: 0; }
-        .pg-sub { font-size: 13px; color: #6b7280; }
-        
-        /* Grid de Cards KPIs */
-        .pg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 25px; }
-        .pg-card { background: #171d36; border: 1px solid #2f3441; border-radius: 14px; padding: 20px; transition: all 0.2s ease; }
-        .pg-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.3); }
-        .pg-icon { padding: 8px; border-radius: 10px; background: #181a20; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 12px; }
-        .pg-label { font-size: 13px; color: #9ca3af; font-weight: 500; }
-        .pg-value { font-size: 1.8rem; font-weight: 800; color: #fff; margin-top: 4px; }
-        
-        /* Contenedores de secciones gráficas y tablas */
-        .pg-chart-container { background: #171d36; border: 1px solid #2f3441; border-radius: 14px; padding: 24px; margin-bottom: 25px; }
-        .section-header { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
-        .section-title { font-size: 1.1rem; font-weight: 600; color: #fff; }
-
-        /* Estructura de dos columnas inferior */
-        .pg-split-row { display: grid; grid-template-columns: 1.6fr 1.1fr; gap: 20px; }
-        .panel-box { background: #171d36; border: 1px solid #2f3441; border-radius: 14px; padding: 20px; }
-
-        /* Diseño de la Tabla de Ventas */
-        .custom-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-        .custom-table th { text-align: left; padding: 10px; color: #6b7280; font-weight: 500; border-bottom: 1px solid #2f3441; }
-        .custom-table td { padding: 12px 10px; border-bottom: 1px solid #1e243d; color: #e5e7eb; }
-        .badge { padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; }
-        .badge.success { background: rgba(34, 197, 94, 0.15); color: #4ade80; }
-        .badge.warning { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
-
-        /* Diseño de la lista de Inventario Crítico */
-        .critico-list { display: flex; flex-direction: column; gap: 12px; }
-        .critico-item { display: flex; align-items: center; justify-content: block; justify-content: space-between; background: #181a20; padding: 12px; border-radius: 10px; border-left: 4px solid #ef4444; }
-        .critico-name { font-size: 13.5px; font-weight: 500; color: #fff; }
-        .critico-stock { font-size: 12px; color: #ef4444; background: rgba(239, 68, 68, 0.1); padding: 2px 8px; border-radius: 6px; font-weight: 600; }
-
-        /* Colores de Iconos */
-        .users { color: #60a5fa; }
-        .ventas { color: #22c55e; }
-        .productos { color: #f59e0b; }
-        .ingresos { color: #10b981; }
-        .alerta { color: #ef4444; }
-
-        @media (max-width: 900px) {
-          .pg-split-row { grid-template-columns: 1fr; }
-        }
-      `}</style>
-
-      <div className="pg">
-        {/* ENCABEZADO */}
-        <div className="pg-header">
+    <div className="pg">
+      <div className="pg-header">
+        <div>
           <h1 className="pg-title">Dashboard</h1>
-          <p className="pg-sub">Resumen operativo y comercial de Asadero La 75</p>
+          <p className="pg-sub">
+            Resumen operativo y comercial de Asadero La 75
+          </p>
+        </div>
+      </div>
+
+      <div className="home-grid">
+        <div className="home-card">
+          <div className="home-icon ingresos">
+            <DollarSign size={20} aria-hidden="true" />
+          </div>
+          <div className="home-label">Ingresos · ventas activas</div>
+          <div className="pg-value pg-value--money">
+            {valor(errors.ventas, formatCOP(ingresos))}
+          </div>
+          <p className="home-kpi-hint">Acumulado</p>
         </div>
 
-        {/* REJILLA DE TARJETAS (KPIs) */}
-        <div className="pg-grid">
-          <div className="pg-card">
-            <div className="pg-icon ingresos">
-              <DollarSign size={20} />
-            </div>
-            <div className="pg-label">Ingresos Calculados</div>
-            <div className="pg-value" style={{ fontSize: '1.55rem' }}>{formatMoney(ingresosHoy)}</div>
+        <div className="home-card">
+          <div className="home-icon ventas">
+            <ShoppingCart size={20} aria-hidden="true" />
           </div>
-
-          <div className="pg-card">
-            <div className="pg-icon ventas">
-              <ShoppingCart size={20} />
-            </div>
-            <div className="pg-label">Ventas Totales</div>
-            <div className="pg-value">{ventas}</div>
-          </div>
-
-          <div className="pg-card">
-            <div className="pg-icon productos">
-              <Package size={20} />
-            </div>
-            <div className="pg-label">Productos en Carta</div>
-            <div className="pg-value">{productos}</div>
-          </div>
-
-          <div className="pg-card">
-            <div className="pg-icon users">
-              <Users size={20} />
-            </div>
-            <div className="pg-label">Usuarios Registrados</div>
-            <div className="pg-value">{usuarios}</div>
+          <div className="home-label">Ventas activas</div>
+          <div className="pg-value">
+            {valor(errors.ventas, ventasActivas.length)}
           </div>
         </div>
 
-        {/* SECCIÓN DE LA GRÁFICA PRINCIPAL */}
-        <div className="pg-chart-container">
-          <div className="section-header">
-            <TrendingUp size={20} className="users" />
-            <span className="section-title">Métricas de Control General</span>
+        <div className="home-card">
+          <div className="home-icon productos">
+            <Package size={20} aria-hidden="true" />
           </div>
+          <div className="home-label">Productos registrados</div>
+          <div className="pg-value">
+            {valor(errors.productos, data.productos.length)}
+          </div>
+        </div>
 
+        <div className="home-card">
+          <div className="home-icon users">
+            <Users size={20} aria-hidden="true" />
+          </div>
+          <div className="home-label">Usuarios registrados</div>
+          <div className="pg-value">
+            {valor(errors.usuarios, data.usuarios.length)}
+          </div>
+        </div>
+      </div>
+
+      <div className="home-chart">
+        <div className="home-section-header">
+          <TrendingUp size={20} className="users" aria-hidden="true" />
+          <span className="home-section-title">Ingresos de los últimos 7 días</span>
+        </div>
+
+        {errors.ventas ? (
+          <p className="home-empty" role="status">
+            No se pudieron cargar las ventas.
+          </p>
+        ) : loading ? (
+          <p className="home-empty" role="status">
+            Cargando resumen…
+          </p>
+        ) : ventasActivas.length === 0 ? (
+          <p className="home-empty">Sin ventas activas en los últimos 7 días.</p>
+        ) : (
           <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={dataGrafica} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#2f3441" vertical={false} />
-              <XAxis dataKey="name" stroke="#6b7280" fontSize={12} tickLine={false} axisLine={false} />
-              <YAxis stroke="#6b7280" fontSize={12} tickLine={false} axisLine={false} />
-              <Tooltip
-                cursor={{ fill: '#1e2028' }}
-                contentStyle={{ background: '#181a20', border: '1px solid #2f3441', borderRadius: '8px' }}
-                itemStyle={{ color: '#fff' }}
+            <BarChart
+              data={serieIngresos}
+              margin={{ top: 10, right: 10, left: -10, bottom: 0 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" stroke="#1f2a44" vertical={false} />
+              <XAxis
+                dataKey="name"
+                stroke="#7c879a"
+                fontSize={12}
+                tickLine={false}
+                axisLine={false}
               />
-              <Bar dataKey="total" radius={[6, 6, 0, 0]} barSize={45}>
-                {dataGrafica.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={entry.color} />
-                ))}
-              </Bar>
+              <YAxis
+                stroke="#7c879a"
+                fontSize={12}
+                tickLine={false}
+                axisLine={false}
+                tickFormatter={(value) => formatCOP(value)}
+                width={92}
+              />
+              <Tooltip
+                cursor={{ fill: '#111c33' }}
+                contentStyle={{
+                  background: '#111c33',
+                  border: '1px solid #1f2a44',
+                  borderRadius: '8px',
+                }}
+                itemStyle={{ color: '#e5e7eb' }}
+                formatter={(value) => [formatCOP(value), 'Ingresos']}
+              />
+              <Bar dataKey="total" fill="#2563eb" radius={[6, 6, 0, 0]} barSize={36} />
             </BarChart>
           </ResponsiveContainer>
-        </div>
+        )}
+      </div>
 
-        {/* SECCIÓN COMPARTIDA: ÚLTIMAS VENTAS + INVENTARIO CRÍTICO */}
-        <div className="pg-split-row">
-          
-          {/* COLUMNA: ÚLTIMAS VENTAS */}
-          <div className="panel-box">
-            <div className="section-header">
-              <Clock size={19} className="ventas" />
-              <span className="section-title">Últimas Ventas Realizadas</span>
-            </div>
-            <div style={{ overflowX: 'auto' }}>
-              <table className="custom-table">
-                <thead>
+      <div className="home-split">
+        <div className="home-panel">
+          <div className="home-section-header">
+            <Clock size={19} className="ventas" aria-hidden="true" />
+            <span className="home-section-title">Últimas ventas activas</span>
+            <Link to="/ventas" className="home-link">
+              Ver ventas →
+            </Link>
+          </div>
+
+          <div className="home-table-wrap">
+            <table className="home-table">
+              <thead>
+                <tr>
+                  <th scope="col">Pedido</th>
+                  <th scope="col">Fecha</th>
+                  <th scope="col">Total</th>
+                  <th scope="col">Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {errors.ventas ? (
                   <tr>
-                    <th>Cliente / Origen</th>
-                    <th>Hora/Ref</th>
-                    <th>Total</th>
-                    <th>Estado</th>
+                    <td colSpan={4} className="home-empty" role="status">
+                      No se pudieron cargar las ventas.
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {ultimasVentas.map((venta) => (
-                    <tr key={venta.id}>
-                      <td style={{ fontWeight: '500' }}>{venta.cliente || venta.nombre_cliente || `Pedido #${venta.id}`}</td>
-                      <td style={{ color: '#9ca3af' }}>{venta.hora || 'Reciente'}</td>
-                      <td style={{ color: '#4ade80', fontWeight: '600' }}>{formatMoney(venta.total)}</td>
+                ) : ultimasVentas.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="home-empty">
+                      Sin ventas registradas.
+                    </td>
+                  </tr>
+                ) : (
+                  ultimasVentas.map((venta) => (
+                    <tr key={venta.id_venta ?? venta.id}>
+                      <td className="home-strong">
+                        {venta.cliente ||
+                          venta.nombre_cliente ||
+                          `#${venta.id_venta ?? venta.id ?? '-'}`}
+                      </td>
+                      <td className="home-muted">
+                        {venta.fecha ? dateFormatter.format(new Date(venta.fecha)) : '-'}
+                      </td>
+                      <td className="home-money">{formatCOP(venta.total)}</td>
                       <td>
-                        <span className={`badge ${venta.estado === 'En camino' ? 'warning' : 'success'}`}>
-                          {venta.estado || 'Completado'}
+                        <span className="home-badge success">
+                          {venta.estado || 'Activa'}
                         </span>
                       </td>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="home-panel">
+          <div className="home-section-header">
+            <AlertTriangle size={19} className="alerta" aria-hidden="true" />
+            <span className="home-section-title">Alertas de inventario bajo</span>
+            <Link to="/productos" className="home-link">
+              Ver productos →
+            </Link>
           </div>
 
-          {/* COLUMNA: STOCK CRÍTICO */}
-          <div className="panel-box">
-            <div className="section-header">
-              <AlertTriangle size={19} className="alerta" />
-              <span className="section-title">Alertas de Inventario Bajo</span>
+          {errors.productos ? (
+            <p className="home-empty" role="status">
+              No se pudo cargar el inventario.
+            </p>
+          ) : stockCritico.length > 0 ? (
+            <div className="home-critical-list">
+              {stockCritico.map((producto) => (
+                <div
+                  className="home-critical-item"
+                  key={producto.id_producto ?? producto.id}
+                >
+                  <span className="home-critical-name">{producto.nombre}</span>
+                  <span className="home-critical-stock">
+                    Quedan: {producto.stock_actual} {producto.unidad_medida || 'Und'}
+                  </span>
+                </div>
+              ))}
             </div>
-            <div className="critico-list">
-              {stockCritico.length > 0 ? (
-                stockCritico.map((prod) => (
-                  <div className="critico-item" key={prod.id}>
-                    <span className="critico-name">{prod.nombre || prod.nombre_producto}</span>
-                    <span className="critico-stock">
-                      Quedan: {prod.stock} {prod.unidad || 'Und'}
-                    </span>
-                  </div>
-                ))
-              ) : (
-                <p style={{ fontSize: '13px', color: '#6b7280', textAlign: 'center', marginTop: '15px' }}>
-                  ✅ Todo el inventario se encuentra al día.
-                </p>
-              )}
-            </div>
-          </div>
-
+          ) : (
+            <p className="home-empty">Todo el inventario se encuentra al día.</p>
+          )}
         </div>
       </div>
-    </>
+    </div>
   )
 }
 

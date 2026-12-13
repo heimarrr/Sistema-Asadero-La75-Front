@@ -17,7 +17,7 @@ function CompraDeleteModal({
         <div className="pg-modal-header">
           <h3>Anular Compra</h3>
 
-          <button type="button" className="pg-btn" onClick={onClose}>
+          <button type="button" className="pg-btn" onClick={onClose} aria-label="Cerrar">
             <X size={16} />
           </button>
         </div>
