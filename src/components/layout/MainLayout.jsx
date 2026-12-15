@@ -9,7 +9,7 @@ function MainLayout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const { logout } = useAuth();
+  const { logout, forbidden, clearForbidden } = useAuth();
 
   useEffect(() => {
     setMobileNavOpen(false);
@@ -33,6 +33,16 @@ function MainLayout() {
 
         <main className="ml-main">
           <div className="ml-card">
+            {forbidden && (
+              <button
+                type="button"
+                className="pg-field-error"
+                onClick={clearForbidden}
+              >
+                Acceso denegado para esta operación. Clic para ocultar.
+              </button>
+            )}
+
             <Outlet />
           </div>
         </main>

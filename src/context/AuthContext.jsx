@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import toast from 'react-hot-toast'
 import { getMe, logoutRequest } from '@/modules/auth/services/authService'
 import { resetSessionRedirectFlag } from '@/api/api'
 import {
@@ -14,6 +15,18 @@ export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(() => getStoredToken())
   const [user, setUser] = useState(() => (token ? getStoredUser() : null))
   const [loading, setLoading] = useState(() => Boolean(token))
+  const [forbidden, setForbidden] = useState(false)
+
+  useEffect(() => {
+    const handleForbidden = () => {
+      setForbidden(true)
+      toast.error('Acceso denegado para esta operación')
+    }
+
+    window.addEventListener('api:forbidden', handleForbidden)
+
+    return () => window.removeEventListener('api:forbidden', handleForbidden)
+  }, [])
 
   useEffect(() => {
     const storedToken = getStoredToken()
@@ -67,7 +80,10 @@ export const AuthProvider = ({ children }) => {
     setToken(newToken)
     setUser(newUser)
     setLoading(false)
+    setForbidden(false)
   }, [])
+
+  const clearForbidden = useCallback(() => setForbidden(false), [])
 
   const logout = useCallback(async () => {
     try {
@@ -79,12 +95,13 @@ export const AuthProvider = ({ children }) => {
       setToken(null)
       setUser(null)
       setLoading(false)
+      setForbidden(false)
     }
   }, [])
 
   const value = useMemo(
-    () => ({ user, token, loading, login, logout }),
-    [user, token, loading, login, logout]
+    () => ({ user, token, loading, forbidden, clearForbidden, login, logout }),
+    [user, token, loading, forbidden, clearForbidden, login, logout]
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

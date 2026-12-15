@@ -47,6 +47,13 @@ api.interceptors.response.use(
       }
     }
 
+    if (status === 403 && !isLoginRequest) {
+      // La sesión sigue siendo válida: solo se informa de la falta de permisos.
+      window.dispatchEvent(
+        new CustomEvent("api:forbidden", { detail: { url: requestUrl } }),
+      );
+    }
+
     return Promise.reject(error);
   }
 );
