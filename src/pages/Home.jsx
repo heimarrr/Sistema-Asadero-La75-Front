@@ -50,27 +50,29 @@ function Home() {
     let cancelled = false
 
     const getData = async () => {
-      const [resUsr, resVnt, resProd] = await Promise.allSettled([
-        api.get('/usuarios'),
-        api.get('/ventas'),
-        api.get('/productos'),
-      ])
+      try {
+        const res = await api.get('/dashboard')
 
-      if (cancelled) return
+        if (cancelled) return
 
-      const nextErrors = {
-        usuarios: resUsr.status !== 'fulfilled',
-        ventas: resVnt.status !== 'fulfilled',
-        productos: resProd.status !== 'fulfilled',
+        const payload = res.data?.data || {}
+
+        setData({
+          usuarios: payload.usuarios || [],
+          ventas: payload.ventas || [],
+          productos: payload.productos || [],
+        })
+        setErrors({ usuarios: false, ventas: false, productos: false })
+      } catch {
+        if (cancelled) return
+
+        setData({ usuarios: [], ventas: [], productos: [] })
+        setErrors({ usuarios: true, ventas: true, productos: true })
+      } finally {
+        if (!cancelled) {
+          setLoading(false)
+        }
       }
-
-      setErrors(nextErrors)
-      setData({
-        usuarios: nextErrors.usuarios ? [] : resUsr.value.data?.data || [],
-        ventas: nextErrors.ventas ? [] : resVnt.value.data?.data || [],
-        productos: nextErrors.productos ? [] : resProd.value.data?.data || [],
-      })
-      setLoading(false)
     }
 
     getData()
