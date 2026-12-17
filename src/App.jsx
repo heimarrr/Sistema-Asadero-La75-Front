@@ -1,20 +1,20 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 import RoleRoute from './components/layout/RoleRoute'
-import Login from './modules/auth/pages/Login'
-import Usuarios from './modules/usuarios/pages/Usuarios'
+const Login = lazy(() => import('./modules/auth/pages/Login'))
+const Usuarios = lazy(() => import('./modules/usuarios/pages/Usuarios'))
 import PrivateRoute from './components/layout/PrivateRoute'
-import Home from './pages/Home'
+const Home = lazy(() => import('./pages/Home'))
 import MainLayout from './components/layout/MainLayout'
-import Roles from './modules/roles/pages/Roles'
-import Proveedores from './modules/proveedores/pages/Proveedores'
-import Categorias from './modules/categorias/pages/Categorias'
-import Productos from './modules/productos/pages/Productos'
-import Ventas from './modules/ventas/pages/Ventas'
-import NuevaVenta from './modules/ventas/pages/NuevaVenta'
-import Compras from './modules/compras/pages/Compras'
-import NuevaCompra from './modules/compras/pages/NuevaCompra'
+const Roles = lazy(() => import('./modules/roles/pages/Roles'))
+const Proveedores = lazy(() => import('./modules/proveedores/pages/Proveedores'))
+const Categorias = lazy(() => import('./modules/categorias/pages/Categorias'))
+const Productos = lazy(() => import('./modules/productos/pages/Productos'))
+const Ventas = lazy(() => import('./modules/ventas/pages/Ventas'))
+const NuevaVenta = lazy(() => import('./modules/ventas/pages/NuevaVenta'))
+const Compras = lazy(() => import('./modules/compras/pages/Compras'))
+const NuevaCompra = lazy(() => import('./modules/compras/pages/NuevaCompra'))
 
 const PAGE_TITLES = {
   '/': 'Iniciar sesión',
@@ -71,7 +71,8 @@ function App() {
         }}
       />
 
-      <Routes>
+      <Suspense fallback={<div className="pg-card">Cargando…</div>}>
+        <Routes>
         <Route path="/" element={<Login />} />
 
         <Route element={<PrivateRoute />}>
@@ -104,7 +105,8 @@ function App() {
             </Route>
           </Route>
         </Route>
-      </Routes>
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   )
 }

@@ -1,9 +1,14 @@
 import axios from "axios";
 import { clearSession, getStoredToken } from "@/utils/session";
 
+const baseURL = import.meta.env.VITE_API_URL
+
+if (!baseURL) {
+  throw new Error('VITE_API_URL no está definida. Copia .env.example a .env.local.')
+}
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "https://sistema-asadero-la75-production.up.railway.app/api",
-  // C8: evita que "Cargando sesión…" quede indefinido si /me no responde.
+  baseURL,// C8: evita que "Cargando sesión…" quede indefinido si /me no responde.
   timeout: 15000,
   headers: {
     "Content-Type": "application/json",
