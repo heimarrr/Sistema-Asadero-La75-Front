@@ -26,7 +26,16 @@ function NuevaVenta() {
 
   const loadProductos = async () => {
     try {
-      setProductos((await getProductos()) || [])
+      const productos = (await getProductos()) || []
+
+      setProductos(
+        productos.filter(
+          (producto) =>
+            producto.tipo === 'venta' &&
+            Number(producto.status) === 1 &&
+            Number(producto.precio_venta) > 0,
+        ),
+      )
     } catch {
       toast.error('Error al cargar productos')
     }
